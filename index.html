@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TableFlow — Restaurant Ordering</title>
+  <meta name="theme-color" content="#101827">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6f8;
+      color: #172033;
+    }
+    header {
+      background: #101827;
+      color: white;
+      padding: 22px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo { font-size: 23px; font-weight: 800; }
+    .logo span { color: #49d6ad; }
+    .hero {
+      background: #101827;
+      color: white;
+      padding: 65px 7% 75px;
+    }
+    .hero small { color: #49d6ad; letter-spacing: 2px; }
+    .hero h1 {
+      font-size: clamp(36px, 7vw, 65px);
+      max-width: 650px;
+      margin: 20px 0;
+      line-height: 1.1;
+    }
+    .hero p { color: #bdc6d4; line-height: 1.7; max-width: 480px; }
+    button {
+      border: none;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 13px 19px;
+      font-weight: bold;
+    }
+    .primary { background: #49d6ad; color: #101827; margin-top: 25px; }
+    main { padding: 35px 7%; max-width: 1100px; margin: auto; }
+    .section-title { margin-bottom: 20px; }
+    .categories { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 20px; }
+    .category { background: white; color: #172033; white-space: nowrap; }
+    .category.active { background: #101827; color: white; }
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+    .item {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid #e8eaf0;
+    }
+    .food-icon { font-size: 48px; margin-bottom: 15px; }
+    .item h3 { margin-bottom: 8px; }
+    .item p { color: #788294; font-size: 14px; line-height: 1.5; }
+    .item-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+    }
+    .price { font-weight: bold; }
+    .add { background: #101827; color: white; }
+    .cart {
+      margin-top: 35px;
+      padding: 22px;
+      background: white;
+      border-radius: 16px;
+      border: 1px solid #e8eaf0;
+    }
+    .cart-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .checkout { background: #49d6ad; width: 100%; margin-top: 15px; }
+    footer {
+      background: #101827;
+      color: #bdc6d4;
+      text-align: center;
+      padding: 28px;
+      margin-top: 50px;
+    }
+    @media(max-width:500px) {
+      header { padding: 18px 5%; }
+      main { padding: 28px 5%; }
+      .hero { padding: 50px 5%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Table<span>Flow</span></div>
+  <div>Restaurant Demo</div>
+</header>
+
+<section class="hero">
+  <small>WELCOME TO OUR RESTAURANT</small>
+  <h1>Good food.<br>Better experience.</h1>
+  <p>Explore our menu, choose your favourites and order directly from your table.</p>
+  <button class="primary" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">
+    Explore Menu →
+  </button>
+</section>
+
+<main>
+  <h2 class="section-title" id="menu">Our Menu</h2>
+  <div class="categories" id="categories"></div>
+  <div class="menu" id="menuItems"></div>
+
+  <section class="cart">
+    <h2>Your Order 🛒</h2>
+    <div id="cartItems">Your cart is empty.</div>
+    <h3 id="total" style="margin-top:15px">Total: Rs. 0</h3>
+    <button class="checkout" onclick="placeOrder()">Place Order</button>
+  </section>
+</main>
+
+<footer>
+  Powered by <strong>TableFlow</strong><br>
+  Smart ordering for modern restaurants.
+</footer>
+
+<script>
+const products = [
+  {name:"Classic Burger",price:650,category:"Burgers",icon:"🍔",desc:"Juicy grilled burger with fresh toppings."},
+  {name:"Zinger Burger",price:750,category:"Burgers",icon:"🍔",desc:"Crispy chicken with signature sauce."},
+  {name:"Pepperoni Pizza",price:1200,category:"Pizza",icon:"🍕",desc:"Loaded with cheese and pepperoni."},
+  {name:"Margherita Pizza",price:950,category:"Pizza",icon:"🍕",desc:"Classic mozzarella and tomato."},
+  {name:"French Fries",price:350,category:"Sides",icon:"🍟",desc:"Golden crispy fries."},
+  {name:"Cold Drink",price:150,category:"Drinks",icon:"🥤",desc:"Chilled refreshing drink."}
+];
+
+let cart = [];
+let activeCategory = "All";
+
+function renderCategories(){
+  const categories = ["All",...new Set(products.map(p=>p.category))];
+  document.getElementById("categories").innerHTML = categories.map(c =>
+    `<button class="category ${activeCategory===c?'active':''}" onclick="filterCategory('${c}')">${c}</button>`
+  ).join("");
+}
+
+function filterCategory(c){
+  activeCategory = c;
+  renderCategories();
+  renderProducts();
+}
+
+function renderProducts(){
+  const filtered = activeCategory==="All" ? products : products.filter(p=>p.category===activeCategory);
+  document.getElementById("menuItems").innerHTML = filtered.map(p=>`
+    <article class="item">
+      <div class="food-icon">${p.icon}</div>
+      <h3>${p.name}</h3>
+      <p>${p.desc}</p>
+      <div class="item-bottom">
+        <span class="price">Rs. ${p.price}</span>
+        <button class="add" onclick="addToCart('${p.name}')">+ Add</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+function addToCart(name){
+  const existing = cart.find(p=>p.name===name);
+  if(existing) existing.qty++;
+  else {
+    const product = products.find(p=>p.name===name);
+    cart.push({...product,qty:1});
+  }
+  renderCart();
+}
+
+function renderCart(){
+  const container = document.getElementById("cartItems");
+  if(!cart.length){
+    container.textContent = "Your cart is empty.";
+  } else {
+    container.innerHTML = cart.map(p=>`
+      <div class="cart-line">
+        <span>${p.name} × ${p.qty}</span>
+        <span>Rs. ${p.price*p.qty}
+        <button onclick="removeItem('${p.name}')" style="padding:4px 8px;margin-left:6px">−</button></span>
+      </div>
+    `).join("");
+  }
+  const total = cart.reduce((sum,p)=>sum+p.price*p.qty,0);
+  document.getElementById("total").textContent = "Total: Rs. "+total;
+}
+
+function removeItem(name){
+  const item = cart.find(p=>p.name===name);
+  if(item){
+    item.qty--;
+    if(item.qty<=0) cart=cart.filter(p=>p.name!==name);
+  }
+  renderCart();
+}
+
+function placeOrder(){
+  if(!cart.length){
+    alert("Please add something to your cart first.");
+    return;
+  }
+  alert("Demo order created! Database connection will be added in the next version.");
+}
+
+renderCategories();
+renderProducts();
+renderCart();
+</script>
+
+</body>
+</html>
