@@ -32,7 +32,7 @@ three body variables (order number, table, total). Set the `WHATSAPP_*` variable
 and point Meta's webhook to `/api/whatsapp/webhook`, subscribed to `messages`.
 
 ## Not included yet
-Online payment, subscription billing (status is stored and enforced; change it in the database, and note a new
+Online card/wallet payment, subscription billing (status is stored and enforced; change it in the database, and note a new
 restaurant's trial ends after 30 days), self-service restaurant sign-up, password reset screen.
 
 Extend the demo subscription:

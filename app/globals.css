@@ -37,3 +37,54 @@ nav.top a.on{background:var(--text);color:#fff}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
 .qr{width:100%;max-width:220px;display:block;margin:6px auto}
 .big{font-size:56px;font-weight:700;letter-spacing:-.03em}
+
+/* Themes: each restaurant picks one, plus its brand color (--blue). */
+[data-theme=classic]{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--soft:#ececf1}
+[data-theme=dark]{--bg:#0f0f11;--card:#1b1b1f;--text:#f5f5f7;--muted:#a1a1a8;--line:#303036;--soft:#2a2a30;--red:#ff6b60;color-scheme:dark}
+[data-theme=cafe]{--bg:#f7f0e6;--card:#fffaf2;--text:#3b2a1e;--muted:#7d6a5a;--line:#e8dccb;--soft:#efe4d3}
+[data-theme=cafe] h1,[data-theme=cafe] h2,[data-theme=cafe] h3{font-family:Georgia,"Times New Roman",serif}
+.page{background:var(--bg);color:var(--text);min-height:100dvh}
+.page .btn,[data-theme] .btn{background:var(--soft,#e8e8ed)}
+.page .btn.primary,[data-theme] .btn.primary,.preview .btn.primary{background:var(--blue);color:var(--on-accent,#fff)}
+.page .tabs{background:var(--bg)}
+.page .tabs .btn.on{background:var(--blue);color:var(--on-accent,#fff)}
+.page input,.page textarea{background:var(--card);color:var(--text);border-color:var(--line)}
+.page .sheet{background:var(--bg);color:var(--text)}
+.page .qty{background:var(--soft)}.page .qty button{background:var(--card);color:var(--text)}
+.page .bar{background:color-mix(in srgb,var(--card) 88%,transparent)}
+.hero{background:linear-gradient(135deg,var(--blue),color-mix(in srgb,var(--blue) 55%,#000)) center/cover;color:var(--on-accent,#fff);min-height:190px;display:flex;align-items:flex-end;flex-direction:row;gap:10px}
+.hero.photo{min-height:240px;color:#fff;position:relative;isolation:isolate}
+.hero.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 20%,rgba(0,0,0,.72));z-index:-1}
+.hero-in{width:100%;max-width:640px;margin:0 auto;padding:24px 16px 18px}
+.hero-in img,.preview .hero img{width:64px;height:64px;border-radius:16px;object-fit:contain;background:#fff;margin-bottom:10px}
+.chip{display:inline-block;margin-top:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.22);font-size:13px;font-weight:600;backdrop-filter:blur(8px)}
+.search{margin-top:4px}
+.dishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dish{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.dish>img,.noimg{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--soft)}
+.dish-body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.dish-body strong{margin-top:auto}
+.dish-body .btn{min-height:40px}.dish-body .qty{justify-content:space-between}
+.preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);color:var(--text)}
+.preview .hero{min-height:130px;padding:14px;flex-direction:column;align-items:flex-start;justify-content:flex-end}
+.themecard{border:2px solid var(--line);border-radius:14px;padding:12px;text-align:left;background:var(--bg);color:var(--text);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:140px}
+.themecard span{font-size:12px;color:var(--muted)}.themecard.on{border-color:#0071e3}
+.swatch{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.swatch.on{box-shadow:0 0 0 3px var(--text)}
+input.color{width:52px;height:40px;padding:3px}
+
+/* Billing */
+.split{display:grid;gap:20px;align-items:start}@media(min-width:860px){.split{grid-template-columns:1fr 380px}}
+.pick{border:2px solid transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}.pick.on{border-color:var(--blue)}
+.receipt{background:#fff;color:#000;border-radius:12px;padding:18px;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.rhead{text-align:center}.rhead strong{display:block;font-size:18px}.rhead img{max-width:64px;max-height:64px}
+.rsep{border-top:1px dashed #999;margin:10px 0}
+.rrow{display:flex;justify-content:space-between;gap:12px}.rsmall{font-size:12px;color:#555}
+.rtotal{font-size:18px;font-weight:800;margin:6px 0}
+@media print{
+  @page{margin:4mm}
+  body{background:#fff}
+  nav.top,.noprint{display:none!important}
+  .wrap,.wrap.wide{padding:0;max-width:none}.split{display:block}
+  .receipt{box-shadow:none;border-radius:0;padding:0;width:72mm;font-size:12px}
+}

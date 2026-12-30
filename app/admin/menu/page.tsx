@@ -2,18 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { money } from "@/lib/money";
+import { uploadPicture } from "@/lib/upload";
 
 type Draft = { id?: string; categoryId: string; name: string; description: string; price: string; imageUrl: string; available: boolean };
-
-/** Shrinks a phone photo to a small JPEG before upload. */
-async function shrink(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file);
-  const scale = Math.min(1, 800 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-  const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("Couldn't read that picture."))), "image/jpeg", 0.82));
-}
 
 export default function MenuAdmin() {
   const [data, setData] = useState<{ categories: any[]; items: any[] }>();
@@ -37,10 +28,8 @@ export default function MenuAdmin() {
     if (!file) return;
     setBusy(true); setError("");
     try {
-      const res = await fetch("/api/admin/upload", { method: "POST", body: await shrink(file) });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error);
-      setDraft((d) => d && { ...d, imageUrl: out.url });
+      const url = await uploadPicture(file);
+      setDraft((d) => d && { ...d, imageUrl: url });
     } catch (e: any) { setError(e.message); }
     setBusy(false);
   }

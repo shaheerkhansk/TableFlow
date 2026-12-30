@@ -3,9 +3,10 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, newId } from "@/lib/client";
 import { money, taxOf } from "@/lib/money";
+import { themeProps } from "@/lib/theme";
 
 type Item = { id: string; name: string; description: string; priceMinor: number; imageUrl: string | null; available: boolean };
-type Menu = { restaurant: { name: string; currency: string; taxBps: number; acceptingOrders: boolean }; table: { label: string }; categories: { id: string; name: string; items: Item[] }[] };
+type Menu = { restaurant: { name: string; currency: string; taxBps: number; serviceBps: number; theme: string; brandColor: string; logoUrl: string | null; coverUrl: string | null; acceptingOrders: boolean }; table: { label: string }; categories: { id: string; name: string; items: Item[] }[] };
 type Cart = Record<string, { quantity: number; note: string }>;
 
 export default function MenuPage({ params }: { params: Promise<{ token: string }> }) {
@@ -18,6 +19,7 @@ export default function MenuPage({ params }: { params: Promise<{ token: string }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [active, setActive] = useState("");
+  const [query, setQuery] = useState("");
   const request = useRef<{ key: string; id: string } | null>(null);
   const loaded = useRef(false);
   const key = `tf-cart-${token}`;
@@ -63,34 +65,42 @@ export default function MenuPage({ params }: { params: Promise<{ token: string }
 
   if (!menu) return <main className="center">{error ? <p className="error">{error}</p> : <p className="muted">Loading menu…</p>}</main>;
   const closed = !menu.restaurant.acceptingOrders;
+  const needle = query.trim().toLowerCase();
+  const shown = menu.categories.map((c) => ({ ...c, items: c.items.filter((i) => !needle || `${i.name} ${i.description}`.toLowerCase().includes(needle)) })).filter((c) => c.items.length);
+  const look = menu.restaurant;
 
   return (
+    <div {...themeProps(look.theme, look.brandColor)} className="page">
+    <header className={`hero ${look.coverUrl ? "photo" : ""}`} style={look.coverUrl ? { backgroundImage: `url("${look.coverUrl}")` } : undefined}>
+      <div className="hero-in">
+        {look.logoUrl && <img src={look.logoUrl} alt="" />}
+        <h1>{look.name}</h1>
+        <span className="chip">{menu.table.label}</span>
+      </div>
+    </header>
     <main className="wrap">
-      <p className="muted small">{menu.table.label}</p>
-      <h1>{menu.restaurant.name}</h1>
       {closed && <p className="card error">Online ordering is paused. Please order with a member of staff.</p>}
+      <input className="search" type="search" placeholder="Search the menu" aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="tabs">
-        {menu.categories.map((c, i) => (
-          <button key={c.id} className={`btn ${(active || menu.categories[0].id) === c.id ? "on" : ""}`} onClick={() => { setActive(c.id); document.getElementById(`c${i}`)?.scrollIntoView({ behavior: "smooth" }); }}>{c.name}</button>
+        {shown.map((c) => (
+          <button key={c.id} className={`btn ${(active || shown[0].id) === c.id ? "on" : ""}`} onClick={() => { setActive(c.id); document.getElementById(`c-${c.id}`)?.scrollIntoView({ behavior: "smooth" }); }}>{c.name}</button>
         ))}
       </div>
-      {!menu.categories.length && <p className="muted">The menu is empty.</p>}
-      {menu.categories.map((c, i) => (
-        <section key={c.id} id={`c${i}`} style={{ scrollMarginTop: 70 }}>
+      {!shown.length && <p className="muted">{needle ? "Nothing matches your search." : "The menu is empty."}</p>}
+      {shown.map((c) => (
+        <section key={c.id} id={`c-${c.id}`} style={{ scrollMarginTop: 70 }}>
           <h2>{c.name}</h2>
-          <div className="stack">
+          <div className="dishes">
             {c.items.map((it) => (
-              <article key={it.id} className="card row" data-item={it.name}>
-                {it.imageUrl && <img className="thumb" src={it.imageUrl} alt={it.name} loading="lazy" />}
-                <div className="grow stack" style={{ gap: 4 }}>
+              <article key={it.id} className="card dish" data-item={it.name}>
+                {it.imageUrl ? <img src={it.imageUrl} alt={it.name} loading="lazy" /> : <div className="noimg" />}
+                <div className="dish-body">
                   <h3>{it.name}</h3>
                   <span className="muted small">{it.description}</span>
-                  <div className="row between wrapx">
-                    <strong>{fmt(it.priceMinor)}</strong>
-                    {!it.available ? <span className="pill">Sold out</span>
-                      : cart[it.id] ? <Qty name={it.name} value={cart[it.id].quantity} by={(n) => change(it.id, n)} />
-                      : <button className="btn" disabled={closed} onClick={() => change(it.id, 1)} aria-label={`Add ${it.name}`}>Add</button>}
-                  </div>
+                  <strong>{fmt(it.priceMinor)}</strong>
+                  {!it.available ? <span className="pill">Sold out</span>
+                    : cart[it.id] ? <Qty name={it.name} value={cart[it.id].quantity} by={(n) => change(it.id, n)} />
+                    : <button className="btn primary" disabled={closed} onClick={() => change(it.id, 1)} aria-label={`Add ${it.name}`}>Add</button>}
                 </div>
               </article>
             ))}
@@ -120,6 +130,7 @@ export default function MenuPage({ params }: { params: Promise<{ token: string }
                 <div className="row between"><span>Subtotal</span><span>{fmt(subtotal)}</span></div>
                 {menu.restaurant.taxBps > 0 && <div className="row between"><span>Tax ({menu.restaurant.taxBps / 100}%)</span><span>{fmt(tax)}</span></div>}
                 <div className="row between line"><strong>Total</strong><strong>{fmt(subtotal + tax)}</strong></div>
+                {menu.restaurant.serviceBps > 0 && <p className="muted small">A {menu.restaurant.serviceBps / 100}% service charge is added to the final bill.</p>}
               </div>
             </>}
             {error && <p className="error" role="alert">{error}</p>}
@@ -129,6 +140,7 @@ export default function MenuPage({ params }: { params: Promise<{ token: string }
         </div>
       )}
     </main>
+    </div>
   );
 }
 

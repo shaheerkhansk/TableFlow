@@ -3,6 +3,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
 import { money } from "@/lib/money";
+import { themeProps } from "@/lib/theme";
 
 const text: Record<string, string> = {
   pending: "Sent to the restaurant. Waiting for them to accept.", accepted: "Accepted. It will be prepared shortly.",
@@ -23,12 +24,13 @@ export default function OrderPage({ params }: { params: Promise<{ token: string 
   if (!o) return <main className="center"><p className={error ? "error" : "muted"}>{error || "Loading your order…"}</p></main>;
   const fmt = (n: number) => money(n, o.currency);
   return (
+    <div {...themeProps(o.theme, o.brandColor)} className="page">
     <main className="wrap stack">
       <div className="card" style={{ textAlign: "center" }}>
         <p className="muted small">{o.restaurant} · {o.tableLabel}</p>
         <h1>Order placed</h1>
         <div className="big">#{o.orderNumber}</div>
-        <p><span className={`pill ${o.status}`}>{o.status}</span></p>
+        <p><span className={`pill ${o.status}`}>{o.status}</span>{o.paid && <span className="pill served" style={{ marginLeft: 6 }}>Paid</span>}</p>
         <p className="muted" aria-live="polite">{text[o.status]}</p>
         {error && <p className="error small">{error}</p>}
       </div>
@@ -42,5 +44,6 @@ export default function OrderPage({ params }: { params: Promise<{ token: string 
       </div>
       <Link className="btn block" href={`/t/${o.menuToken}`}>Order more</Link>
     </main>
+    </div>
   );
 }

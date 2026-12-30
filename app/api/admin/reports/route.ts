@@ -13,7 +13,10 @@ export const GET = handle(async (req) => {
     const top = (await c.query(`select i.item_name, sum(i.quantity)::int quantity, sum(i.line_total_minor)::bigint amount_minor
       from order_items i join orders o on o.id=i.order_id join restaurants r on r.id=o.restaurant_id
       where (o.created_at at time zone r.timezone)::date=$1::date and o.status='served' group by 1 order by 2 desc, 1 limit 10`, [day.d])).rows;
-    return { date: day.d, currency: day.currency, orders, top };
+    const paid = (await c.query(`select b.payment_method method, count(*)::int bills, sum(b.total_minor)::bigint amount_minor, sum(b.discount_minor)::bigint discount_minor
+      from bills b join restaurants r on r.id=b.restaurant_id
+      where b.voided_at is null and (b.paid_at at time zone r.timezone)::date=$1::date group by 1 order by 1`, [day.d])).rows;
+    return { date: day.d, currency: day.currency, orders, top, paid };
   });
   if (q.get("format") === "csv") {
     const rows = [["Order", "Time", "Table", "Status", "Subtotal", "Tax", "Total"], ...data.orders.map((o) =>

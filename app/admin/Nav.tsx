@@ -9,7 +9,7 @@ export default function Nav() {
   const [me, setMe] = useState<{ role: string }>();
   useEffect(() => { if (path !== "/admin/login") api("/api/admin/me").then(setMe).catch(() => {}); }, [path]);
   if (path === "/admin/login") return null;
-  const links = [["/admin", "Orders"], ...(me && me.role !== "staff" ? [["/admin/menu", "Menu"]] : []), ["/admin/tables", "Tables"],
+  const links = [["/admin", "Orders"], ["/admin/billing", "Billing"], ...(me && me.role !== "staff" ? [["/admin/menu", "Menu"]] : []), ["/admin/tables", "Tables"],
     ...(me && me.role !== "staff" ? [["/admin/reports", "Reports"], ["/admin/settings", "Settings"]] : [])];
   return (
     <nav className="top">

@@ -13,6 +13,13 @@ const known: Record<string, [number, string]> = {
   TF_ITEM_UNAVAILABLE: [409, "An item in your cart is no longer available."],
   TF_PRICE_CHANGED: [409, "Prices have changed. Please check your total and order again."],
   TF_BAD_REQUEST: [400, "Invalid order."],
+  TF_TABLE_MISSING: [404, "Table not found."],
+  TF_BILL_MISSING: [404, "Bill not found, or already voided."],
+  TF_BAD_DISCOUNT: [400, "The discount can't be more than the subtotal."],
+  TF_DISCOUNT_ROLE: [403, "Only an owner or manager can do that."],
+  TF_NOTHING_TO_BILL: [409, "This table has nothing left to pay."],
+  TF_PENDING_ORDERS: [409, "Accept or reject the table's pending order first."],
+  TF_BILL_CHANGED: [409, "The bill changed. Check the new total and try again."],
   TF_BAD_TRANSITION: [409, "This order has already moved on. Refresh and try again."],
 };
 

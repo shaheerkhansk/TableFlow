@@ -24,6 +24,14 @@ export default function Reports() {
         <div className="card stat"><span className="muted small">Average served</span><b>{fmt(served.length ? Math.round(sales / served.length) : 0)}</b></div>
         <div className="card stat"><span className="muted small">Open / rejected</span><b>{open} / {data.orders.length - served.length - open}</b></div>
       </div>
+      <h2>Money collected</h2>
+      <div className="card stack">
+        {data.paid.length ? <>
+          {data.paid.map((p: any) => <div key={p.method} className="row between"><span style={{ textTransform: "capitalize" }}>{p.method} · {p.bills} bill{p.bills > 1 && "s"}</span><span>{fmt(p.amount_minor)}</span></div>)}
+          <div className="row between line"><strong>Total collected</strong><strong data-testid="collected">{fmt(data.paid.reduce((n: number, p: any) => n + Number(p.amount_minor), 0))}</strong></div>
+          <div className="row between small muted"><span>Discounts given</span><span>{fmt(data.paid.reduce((n: number, p: any) => n + Number(p.discount_minor), 0))}</span></div>
+        </> : <span className="muted">No bills paid on this day.</span>}
+      </div>
       <h2>Top items</h2>
       <div className="card stack">{data.top.length ? data.top.map((i: any) => <div key={i.item_name} className="row between"><span>{i.quantity} × {i.item_name}</span><span>{fmt(i.amount_minor)}</span></div>) : <span className="muted">No served orders on this day.</span>}</div>
       <h2>Orders</h2>
