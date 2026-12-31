@@ -88,3 +88,5 @@ input.color{width:52px;height:40px;padding:3px}
   .wrap,.wrap.wide{padding:0;max-width:none}.split{display:block}
   .receipt{box-shadow:none;border-radius:0;padding:0;width:72mm;font-size:12px}
 }
+.due{margin:0;padding:10px 16px;background:#fff1cc;color:#7a5200;text-align:center;font-size:14px}
+summary{cursor:pointer}

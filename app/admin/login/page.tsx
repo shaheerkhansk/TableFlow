@@ -8,7 +8,7 @@ export default function Login() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError("");
     const f = new FormData(e.currentTarget);
-    try { await api("/api/auth/login", "POST", { email: f.get("email"), password: f.get("password") }); location.href = "/admin"; }
+    try { const r = await api("/api/auth/login", "POST", { email: f.get("email"), password: f.get("password") }); location.href = r.home; }
     catch (err: any) { setError(err.message); setBusy(false); }
   }
   return (

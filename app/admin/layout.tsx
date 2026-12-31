@@ -1,4 +1,4 @@
-import Nav from "./Nav";
+import Shell from "./Nav";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <><Nav />{children}</>;
+  return <Shell>{children}</Shell>;
 }

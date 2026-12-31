@@ -4,7 +4,7 @@ import type pg from "pg";
 import { supabaseServer } from "./supabase";
 import { withRole } from "./db";
 
-export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
+export class ApiError extends Error { constructor(public status: number, message: string, public code?: string) { super(message); } }
 
 const known: Record<string, [number, string]> = {
   TF_TABLE_NOT_FOUND: [404, "This table's QR code is no longer valid. Please ask a member of staff."],
@@ -13,6 +13,10 @@ const known: Record<string, [number, string]> = {
   TF_ITEM_UNAVAILABLE: [409, "An item in your cart is no longer available."],
   TF_PRICE_CHANGED: [409, "Prices have changed. Please check your total and order again."],
   TF_BAD_REQUEST: [400, "Invalid order."],
+  TF_NOT_ADMIN: [403, "Only the platform owner can do that."],
+  TF_RESTAURANT_MISSING: [404, "Restaurant not found."],
+  TF_NO_LOGIN: [409, "No confirmed login exists for this email. Create it in Supabase (Authentication > Users > Add user, with Auto Confirm) and try again."],
+  TF_HAS_RESTAURANT: [409, "This email already belongs to a restaurant. Use a different email."],
   TF_TABLE_MISSING: [404, "Table not found."],
   TF_BILL_MISSING: [404, "Bill not found, or already voided."],
   TF_BAD_DISCOUNT: [400, "The discount can't be more than the subtotal."],
@@ -29,7 +33,7 @@ export function handle<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
       if (req.method !== "GET") assertSameOrigin(req);
       return await fn(req, ctx);
     } catch (e: any) {
-      if (e instanceof ApiError) return NextResponse.json({ error: e.message }, { status: e.status });
+      if (e instanceof ApiError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
       const k = known[e?.message];
       if (k) return NextResponse.json({ error: k[1], code: e.message }, { status: k[0] });
       if (e?.code === "23505") return NextResponse.json({ error: "That name is already in use." }, { status: 409 });
@@ -73,16 +77,36 @@ export function str(v: unknown, label: string, max: number, required = true): st
 
 export type Staff = { userId: string; role: "owner" | "manager" | "staff"; db: <T>(fn: (c: pg.PoolClient) => Promise<T>) => Promise<T> };
 
-/** Verifies the Supabase session with the auth server, then requires restaurant membership. */
-export async function staff(manage = false): Promise<Staff> {
+type Db = <T>(fn: (c: pg.PoolClient) => Promise<T>) => Promise<T>;
+export type Account = {
+  platformAdmin: boolean;
+  restaurant: null | { name: string; role: "owner" | "manager" | "staff"; access: "ok" | "due" | "hold"; paidUntil: string; holdReason: string; monthlyFeeMinor: number };
+};
+
+/** Verifies the Supabase session with the auth server and looks up what this login may do. */
+export async function signedIn(): Promise<{ userId: string; account: Account; db: Db }> {
   const supabase = await supabaseServer();
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new ApiError(401, "Please sign in.");
   const userId = data.user.id;
-  const db: Staff["db"] = (fn) => withRole("tableflow_staff", userId, fn);
-  const row = await db(async (c) => (await c.query("select role from users where id=$1", [userId])).rows[0]);
-  if (!row) throw new ApiError(403, "This account isn't linked to a restaurant.");
-  if (manage && row.role === "staff") throw new ApiError(403, "Only an owner or manager can do that.");
-  return { userId, role: row.role, db };
+  const db: Db = (fn) => withRole("tableflow_staff", userId, fn);
+  const account: Account = await db(async (c) => (await c.query("select my_account() a")).rows[0].a);
+  return { userId, account, db };
+}
+
+/** A member of a restaurant that isn't on hold. The database enforces the hold as well. */
+export async function staff(manage = false): Promise<Staff> {
+  const { userId, account, db } = await signedIn();
+  const r = account.restaurant;
+  if (!r) throw new ApiError(403, "This account isn't linked to a restaurant.");
+  if (r.access === "hold") throw new ApiError(403, "This restaurant account is on hold. Please contact TableFlow about your payment.", "TF_ON_HOLD");
+  if (manage && r.role === "staff") throw new ApiError(403, "Only an owner or manager can do that.");
+  return { userId, role: r.role, db };
+}
+
+export async function platform() {
+  const s = await signedIn();
+  if (!s.account.platformAdmin) throw new ApiError(403, "Only the platform owner can do that.");
+  return s;
 }
 export const json = NextResponse.json;

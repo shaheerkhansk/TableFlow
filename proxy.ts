@@ -18,8 +18,8 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  if (path.startsWith("/admin") && path !== "/admin/login" && !data.user)
+  if ((path.startsWith("/admin") || path.startsWith("/super")) && path !== "/admin/login" && !data.user)
     return NextResponse.redirect(new URL("/admin/login", request.url));
   return response;
 }
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/api/admin/:path*", "/super/:path*", "/api/super/:path*", "/api/account"] };
