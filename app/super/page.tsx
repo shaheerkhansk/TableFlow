@@ -54,7 +54,7 @@ export default function SuperAdmin() {
                 <div className="row between"><span>Total per month</span><b data-testid="total">{money(r.monthlyFeeMinor + r.tableFeeMinor)}</b></div>
                 <div className="row between"><span>Paid until</span><b>{day(r.paidUntil)}</b></div>
                 {r.onHold && r.holdReason && <p className="small error">Reason: {r.holdReason}</p>}
-                <div className="row wrapx">
+                <div className="btns">
                   <button className="btn primary grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "payment" ? undefined : { id: r.id, panel: "payment" })}>Record payment</button>
                   <button className="btn grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "billing" ? undefined : { id: r.id, panel: "billing" })}>Fee and date</button>
                   <button className="btn grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "tables" ? undefined : { id: r.id, panel: "tables" })}>Tables</button>

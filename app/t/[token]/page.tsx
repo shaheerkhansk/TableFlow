@@ -1,5 +1,5 @@
 "use client";
-import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { api, newId } from "@/lib/client";
 import { money, taxOf } from "@/lib/money";
@@ -75,32 +75,35 @@ export default function MenuPage({ params }: { params: Promise<{ token: string }
       <div className="hero-in">
         {look.logoUrl && <img src={look.logoUrl} alt="" />}
         <h1>{look.name}</h1>
-        <span className="chip">{menu.table.label}</span>
+        <span className="chip">Ordering for {menu.table.label}</span>
       </div>
     </header>
     <main className="wrap">
       {closed && <p className="card error">Online ordering is paused. Please order with a member of staff.</p>}
       <input className="search" type="search" placeholder="Search the menu" aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />
       <div className="tabs">
+        {shown.length > 0 && <button className={`btn ${!active ? "on" : ""}`} onClick={() => setActive("")}>All</button>}
         {shown.map((c) => (
-          <button key={c.id} className={`btn ${(active || shown[0].id) === c.id ? "on" : ""}`} onClick={() => { setActive(c.id); document.getElementById(`c-${c.id}`)?.scrollIntoView({ behavior: "smooth" }); }}>{c.name}</button>
+          <button key={c.id} className={`btn ${active === c.id ? "on" : ""}`} onClick={() => setActive(c.id)}>{c.name}</button>
         ))}
       </div>
       {!shown.length && <p className="muted">{needle ? "Nothing matches your search." : "The menu is empty."}</p>}
-      {shown.map((c) => (
+      {(shown.some((c) => c.id === active) ? shown.filter((c) => c.id === active) : shown).map((c) => (
         <section key={c.id} id={`c-${c.id}`} style={{ scrollMarginTop: 70 }}>
           <h2>{c.name}</h2>
           <div className="dishes">
             {c.items.map((it) => (
               <article key={it.id} className="card dish" data-item={it.name}>
-                {it.imageUrl ? <img src={it.imageUrl} alt={it.name} loading="lazy" /> : <div className="noimg" />}
+                {it.imageUrl ? <img src={it.imageUrl} alt={it.name} loading="lazy" /> : <div className="noimg" aria-hidden style={{ "--hue": hue(it.name) } as CSSProperties}>{initials(it.name)}</div>}
                 <div className="dish-body">
                   <h3>{it.name}</h3>
                   <span className="muted small">{it.description}</span>
-                  <strong>{fmt(it.priceMinor)}</strong>
-                  {!it.available ? <span className="pill">Sold out</span>
-                    : cart[it.id] ? <Qty name={it.name} value={cart[it.id].quantity} by={(n) => change(it.id, n)} />
-                    : <button className="btn primary" disabled={closed} onClick={() => change(it.id, 1)} aria-label={`Add ${it.name}`}>Add</button>}
+                  <div className="row between wrapx">
+                    <strong className="price">{fmt(it.priceMinor)}</strong>
+                    {!it.available ? <span className="pill">Sold out</span>
+                      : cart[it.id] ? <Qty name={it.name} value={cart[it.id].quantity} by={(n) => change(it.id, n)} />
+                      : <button className="btn" disabled={closed} onClick={() => change(it.id, 1)} aria-label={`Add ${it.name}`}>+ Add</button>}
+                  </div>
                 </div>
               </article>
             ))}
@@ -143,6 +146,9 @@ export default function MenuPage({ params }: { params: Promise<{ token: string }
     </div>
   );
 }
+
+const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const hue = (name: string) => [...name].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7);
 
 function Qty({ name, value, by }: { name: string; value: number; by: (n: number) => void }) {
   return <span className="qty"><button aria-label={`Remove one ${name}`} onClick={() => by(-1)}>−</button><b>{value}</b><button aria-label={`Add one ${name}`} onClick={() => by(1)}>+</button></span>;

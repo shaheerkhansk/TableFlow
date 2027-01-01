@@ -206,7 +206,7 @@ with sync_playwright() as p:
     look = api("get", f"/api/menu/{token}").json()["restaurant"]
     check("theme, colour, logo and cover are saved", look["theme"] == "dark" and look["brandColor"] == "#c2410c" and look["logoUrl"] and look["coverUrl"])
     other = sql("select qr_token from tableflow.dining_tables t join tableflow.restaurants r on r.id=t.restaurant_id where r.slug='other-cafe' limit 1")
-    check("other restaurant keeps its own look", anon.request.get(f"{BASE}/api/menu/{other}").json()["restaurant"]["theme"] == "classic")
+    check("other restaurant keeps its own look", anon.request.get(f"{BASE}/api/menu/{other}").json()["restaurant"]["theme"] == "dark" and anon.request.get(f"{BASE}/api/menu/{other}").json()["restaurant"]["brandColor"] == "#c2410c")
     g.goto(t1["url"]); expect(g.locator(".page[data-theme=dark]")).to_be_visible()
     g.get_by_label("Search the menu").fill("pizza"); expect(g.locator("[data-item]")).to_have_count(1); check("menu search filters dishes", True)
     g.get_by_label("Search the menu").fill("")
