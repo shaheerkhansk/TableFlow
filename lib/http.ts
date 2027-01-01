@@ -17,6 +17,7 @@ const known: Record<string, [number, string]> = {
   TF_RESTAURANT_MISSING: [404, "Restaurant not found."],
   TF_NO_LOGIN: [409, "No confirmed login exists for this email. Create it in Supabase (Authentication > Users > Add user, with Auto Confirm) and try again."],
   TF_HAS_RESTAURANT: [409, "This email already belongs to a restaurant. Use a different email."],
+  TF_TABLE_BUSY: [409, "Those tables still have unpaid orders. Bill them first, then remove the tables."],
   TF_TABLE_MISSING: [404, "Table not found."],
   TF_BILL_MISSING: [404, "Bill not found, or already voided."],
   TF_BAD_DISCOUNT: [400, "The discount can't be more than the subtotal."],

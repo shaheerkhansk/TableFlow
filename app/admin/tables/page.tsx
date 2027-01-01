@@ -1,12 +1,14 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { money } from "@/lib/money";
 
 export default function Tables() {
   const [tables, setTables] = useState<any[]>();
   const [canManage, setCanManage] = useState(false);
+  const [fee, setFee] = useState(0);
   const [error, setError] = useState("");
-  const load = useCallback(() => api("/api/admin/tables").then((d) => setTables(d.tables)).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => api("/api/admin/tables").then((d) => { setTables(d.tables); setFee(d.tableFeeMinor); }).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); api("/api/admin/me").then((m) => setCanManage(m.role !== "staff")).catch(() => {}); }, [load]);
   const run = async (fn: () => Promise<unknown>) => { setError(""); try { await fn(); await load(); return true; } catch (e: any) { setError(e.message); return false; } };
   const patch = (id: string, data: object) => run(() => api(`/api/admin/tables/${id}`, "PATCH", data));
@@ -14,10 +16,7 @@ export default function Tables() {
   return (
     <main className="wrap wide">
       <h1>Tables and QR codes</h1>
-      {canManage && <form className="row" style={{ maxWidth: 480, margin: "12px 0" }} onSubmit={async (e) => { e.preventDefault(); const f = e.currentTarget; const label = new FormData(f).get("label"); if (await run(() => api("/api/admin/tables", "POST", { label }))) f.reset(); }}>
-        <input name="label" placeholder="New table name, e.g. Table 7" aria-label="New table name" maxLength={30} required />
-        <button className="btn primary">Add</button>
-      </form>}
+      {tables && <p className="card" data-testid="table-plan">{tables.length} tables. The first 6 are free, then Rs 800 per table each month{fee > 0 && <> (<b>{money(fee)}</b> a month for your extra tables)</>}. To add or remove tables, please contact TableFlow.</p>}
       {error && <p className="card error" role="alert">{error}</p>}
       {!tables && <p className="muted">Loading…</p>}
       <div className="grid">

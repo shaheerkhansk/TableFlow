@@ -20,6 +20,9 @@ export const POST = handle(async (req, { params }: { params: Promise<{ id: strin
       const date = b.paidUntil || null;
       if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date)))) throw new ApiError(400, "Invalid date.");
       await c.query("select platform_set_billing($1,$2,$3)", [id, money(b.feeMinor), date]);
+    } else if (b.action === "tables") {
+      if (!Number.isInteger(b.count) || b.count < 0 || b.count > 100) throw new ApiError(400, "Tables must be between 0 and 100.");
+      await c.query("select platform_set_tables($1,$2)", [id, b.count]);
     } else throw new ApiError(400, "Unknown action.");
   });
   return json({ ok: true });

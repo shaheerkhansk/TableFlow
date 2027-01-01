@@ -10,7 +10,7 @@ const paisa = (v: FormDataEntryValue | null) => Math.round(Number(v || 0) * 100)
 export default function SuperAdmin() {
   const [data, setData] = useState<any>();
   const [account, setAccount] = useState<any>();
-  const [open, setOpen] = useState<{ id: string; panel: "payment" | "billing" }>();
+  const [open, setOpen] = useState<{ id: string; panel: "payment" | "billing" | "tables" }>();
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,11 +50,14 @@ export default function SuperAdmin() {
                 <div className="row between"><h2 style={{ margin: 0 }}>{r.name}</h2><span className={`pill ${label[r.access][0]}`}>{label[r.access][1]}</span></div>
                 <span className="muted small">{r.owner ?? "No owner login"} · {r.tables} tables · {r.orders30d} orders in 30 days</span>
                 <div className="row between"><span>Monthly fee</span><b>{money(r.monthlyFeeMinor)}</b></div>
+                {r.tableFeeMinor > 0 && <div className="row between"><span>Extra tables ({r.tables - 6} × Rs 800)</span><b>{money(r.tableFeeMinor)}</b></div>}
+                <div className="row between"><span>Total per month</span><b data-testid="total">{money(r.monthlyFeeMinor + r.tableFeeMinor)}</b></div>
                 <div className="row between"><span>Paid until</span><b>{day(r.paidUntil)}</b></div>
                 {r.onHold && r.holdReason && <p className="small error">Reason: {r.holdReason}</p>}
                 <div className="row wrapx">
                   <button className="btn primary grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "payment" ? undefined : { id: r.id, panel: "payment" })}>Record payment</button>
                   <button className="btn grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "billing" ? undefined : { id: r.id, panel: "billing" })}>Fee and date</button>
+                  <button className="btn grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "tables" ? undefined : { id: r.id, panel: "tables" })}>Tables</button>
                   {r.onHold
                     ? <button className="btn grow" disabled={busy} onClick={() => act(r.id, { action: "resume" }, `${r.name}: hold removed.`)}>Resume</button>
                     : <button className="btn danger grow" disabled={busy} onClick={() => { const reason = prompt(`Put ${r.name} on hold? Orders and their admin panel stop at once.\nReason:`, "Monthly payment pending"); if (reason !== null) act(r.id, { action: "hold", reason }, `${r.name} is on hold.`); }}>Hold</button>}
@@ -62,8 +65,9 @@ export default function SuperAdmin() {
                 {open?.id === r.id && open?.panel === "payment" && (
                   <form className="stack line" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
                     if (await act(r.id, { action: "payment", months: Number(f.get("months")), amountMinor: paisa(f.get("amount")), method: f.get("method"), note: f.get("note") }, `Payment saved for ${r.name}.`)) setOpen(undefined); }}>
-                    <label>Months<input name="months" type="number" min="1" max="24" defaultValue="1" required /></label>
-                    <label>Amount received (Rs)<input name="amount" type="number" min="0" step="0.01" defaultValue={r.monthlyFeeMinor / 100} required /></label>
+                    <label>Months<input name="months" type="number" min="1" max="24" defaultValue="1" required
+                      onChange={(e) => { (e.currentTarget.form!.elements.namedItem("amount") as HTMLInputElement).value = String(Number(e.currentTarget.value) * (r.monthlyFeeMinor + r.tableFeeMinor) / 100); }} /></label>
+                    <label>Amount received (Rs)<input name="amount" type="number" min="0" step="0.01" defaultValue={(r.monthlyFeeMinor + r.tableFeeMinor) / 100} required /></label>
                     <label>Method<select name="method"><option value="cash">Cash</option><option value="bank">Bank transfer</option><option value="online">Online</option></select></label>
                     <label>Note<input name="note" maxLength={200} /></label>
                     <button className="btn primary" disabled={busy}>Save payment</button>
@@ -72,9 +76,17 @@ export default function SuperAdmin() {
                 {open?.id === r.id && open?.panel === "billing" && (
                   <form className="stack line" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
                     if (await act(r.id, { action: "billing", feeMinor: paisa(f.get("fee")), paidUntil: f.get("until") }, `Saved for ${r.name}.`)) setOpen(undefined); }}>
-                    <label>Monthly fee (Rs)<input name="fee" type="number" min="0" step="0.01" defaultValue={r.monthlyFeeMinor / 100} required /></label>
+                    <label>Base monthly fee (Rs)<input name="fee" type="number" min="0" step="0.01" defaultValue={r.monthlyFeeMinor / 100} required /></label>
                     <label>Change paid-until date (optional)<input name="until" type="date" /></label>
                     <button className="btn primary" disabled={busy}>Save</button>
+                  </form>
+                )}
+                {open?.id === r.id && open?.panel === "tables" && (
+                  <form className="stack line" onSubmit={async (e) => { e.preventDefault(); const count = Number(new FormData(e.currentTarget).get("count"));
+                    if (await act(r.id, { action: "tables", count }, `${r.name} now has ${count} tables.`)) setOpen(undefined); }}>
+                    <label>Total tables<input name="count" type="number" min="0" max="100" defaultValue={r.tables} required /></label>
+                    <span className="small muted">First 6 free, then Rs 800 per table each month.</span>
+                    <button className="btn primary" disabled={busy}>Save tables</button>
                   </form>
                 )}
                 {r.payments.length > 0 && <details><summary className="small muted">Last payments</summary>
@@ -90,7 +102,8 @@ export default function SuperAdmin() {
             <label>Owner email<input name="email" type="email" required /></label>
             <label>Owner password (only for a new login)<input name="password" type="password" minLength={10} autoComplete="new-password" /></label>
             <label>Number of tables<input name="tables" type="number" min="0" max="100" defaultValue="6" required /></label>
-            <label>Monthly fee (Rs)<input name="fee" type="number" min="0" step="0.01" defaultValue="0" required /></label>
+            <span className="small muted">First 6 tables are free, then Rs 800 per table each month on top of the base fee.</span>
+            <label>Base monthly fee (Rs)<input name="fee" type="number" min="0" step="0.01" defaultValue="0" required /></label>
             <button className="btn primary" disabled={busy}>Add restaurant</button>
           </form>
         </>}

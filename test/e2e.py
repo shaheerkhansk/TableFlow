@@ -1,4 +1,5 @@
 """End-to-end test: guest orders from a table, restaurant processes it, security checks."""
+import subprocess
 import os, re, json, subprocess, urllib.request
 from playwright.sync_api import sync_playwright, expect
 
@@ -20,6 +21,7 @@ with sync_playwright() as p:
     phone = ctx(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     desk = ctx(viewport={"width": 1280, "height": 850}, accept_downloads=True)
 
+    api_post_tables = lambda pg: pg.request.post(BASE + "/api/admin/tables", data={"label": "Nope"}).status
     # --- owner signs in, gets the table URL ---
     a = desk.new_page()
     a.goto(BASE + "/admin"); check("signed-out visitor is sent to login", a.url.endswith("/admin/login"))
@@ -129,8 +131,12 @@ with sync_playwright() as p:
     a.screenshot(path=f"{SHOTS}/5-admin-menu.png")
 
     # --- tables and QR ---
-    a.goto(BASE + "/admin/tables"); a.get_by_label("New table name").fill("Table 7"); a.get_by_role("button", name="Add", exact=True).click()
-    t7 = a.locator("[data-table='Table 7']"); expect(t7).to_be_visible(); check("add table", True)
+    check("restaurant cannot add a table", api_post_tables(a) in (404, 405))
+    denied = subprocess.run(["psql", "-h", "127.0.0.1", "-p", "5433", "-U", "postgres", "-d", "tf", "-c", "set role tableflow_staff; insert into tableflow.dining_tables (restaurant_id,label) values (gen_random_uuid(),'x')"], env={**os.environ, "PGPASSWORD": "adminpw"}, capture_output=True, text=True)
+    check("database refuses a restaurant adding tables", "permission denied" in denied.stderr)
+    sql("insert into tableflow.dining_tables (restaurant_id,label) select id,'Table 7' from tableflow.restaurants where slug='the-demo-bistro'")
+    a.goto(BASE + "/admin/tables"); expect(a.get_by_test_id("table-plan")).to_contain_text("Rs 800 a month for your extra"); check("extra table charge is shown", True)
+    t7 = a.locator("[data-table='Table 7']"); expect(t7).to_be_visible()
     with a.expect_download() as d: t7.get_by_text("Download PNG").click()
     png = f"{SHOTS}/table7.png"; d.value.save_as(png)
     check("QR PNG downloads", open(png, "rb").read(4) == b"\x89PNG")
@@ -238,6 +244,16 @@ with sync_playwright() as p:
     due(10); check("more than 5 days late is held automatically", anon.request.get(menu_url).json()["restaurant"]["acceptingOrders"] is False and op.request.get(BASE + "/api/admin/orders").status == 403)
     api("post", f"/api/super/{rid}", data={"action": "payment", "months": 1, "amountMinor": 300000, "method": "bank"})
     check("late payer restarts from today", int(sql(f"select (current_period_end::date - now()::date) from tableflow.subscriptions where restaurant_id='{rid}'")) >= 27)
+
+    tables_of = lambda: int(sql(f"select count(*) from tableflow.dining_tables where restaurant_id='{rid}' and not removed"))
+    set_tables = lambda n: api("post", f"/api/super/{rid}", data={"action": "tables", "count": n})
+    check("restaurant owner cannot change table count", op.request.post(BASE + f"/api/super/{rid}", data={"action": "tables", "count": 20}).status == 403)
+    a.reload(); card.get_by_role("button", name="Tables", exact=True).click(); card.get_by_label("Total tables").fill("9"); card.get_by_role("button", name="Save tables").click()
+    expect(card.get_by_test_id("total")).to_have_text("Rs 5,400"); check("super admin adds tables and the fee follows", tables_of() == 9)
+    gone = sql(f"select qr_token from tableflow.dining_tables where restaurant_id='{rid}' and label='Table 9'")
+    check("removing tables switches off their QR", set_tables(6).status == 200 and tables_of() == 6 and anon.request.get(f"{BASE}/api/menu/{gone}").status == 404)
+    check("removed table is hidden from the restaurant", len(op.request.get(BASE + "/api/admin/tables").json()["tables"]) == 6)
+    check("adding again restores the same QR", set_tables(9).status == 200 and anon.request.get(f"{BASE}/api/menu/{gone}").status == 200)
 
     a.get_by_label("Restaurant name").fill("Spice House"); a.get_by_label("Owner email").fill("owner@spice.test"); a.get_by_label("Owner password").fill("Spice-house-test-1")
     a.get_by_role("button", name="Add restaurant").click()
