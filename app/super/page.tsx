@@ -14,6 +14,7 @@ export default function SuperAdmin() {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tables, setTables] = useState<{ id: string; list: any[] }>();
   const load = useCallback(() => api("/api/super").then(setData).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); api("/api/account").then(setAccount).catch(() => {}); }, [load]);
 
@@ -23,11 +24,12 @@ export default function SuperAdmin() {
     catch (e: any) { setError(e.message); return false; }
     finally { setBusy(false); }
   }
+  const loadTables = (id: string) => api(`/api/super/${id}`).then((d) => setTables({ id, list: d.tables })).catch((e) => setError(e.message));
   const act = (id: string, payload: object, message: string) => run(() => api(`/api/super/${id}`, "POST", payload), message);
   const count = (a: string) => data?.restaurants.filter((r: any) => r.access === a).length ?? 0;
 
   return (
-    <>
+    <div className="sys">
       <nav className="top">
         <a className="on" href="/super">Super Admin</a>
         {account?.restaurant && <a href="/admin">My restaurant</a>}
@@ -57,7 +59,7 @@ export default function SuperAdmin() {
                 <div className="btns">
                   <button className="btn primary grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "payment" ? undefined : { id: r.id, panel: "payment" })}>Record payment</button>
                   <button className="btn grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "billing" ? undefined : { id: r.id, panel: "billing" })}>Fee and date</button>
-                  <button className="btn grow" onClick={() => setOpen(open?.id === r.id && open?.panel === "tables" ? undefined : { id: r.id, panel: "tables" })}>Tables</button>
+                  <button className="btn grow" onClick={() => { const show = !(open?.id === r.id && open?.panel === "tables"); setOpen(show ? { id: r.id, panel: "tables" } : undefined); if (show) loadTables(r.id); }}>Add Tables</button>
                   {r.onHold
                     ? <button className="btn grow" disabled={busy} onClick={() => act(r.id, { action: "resume" }, `${r.name}: hold removed.`)}>Resume</button>
                     : <button className="btn danger grow" disabled={busy} onClick={() => { const reason = prompt(`Put ${r.name} on hold? Orders and their admin panel stop at once.\nReason:`, "Monthly payment pending"); if (reason !== null) act(r.id, { action: "hold", reason }, `${r.name} is on hold.`); }}>Hold</button>}
@@ -82,12 +84,20 @@ export default function SuperAdmin() {
                   </form>
                 )}
                 {open?.id === r.id && open?.panel === "tables" && (
-                  <form className="stack line" onSubmit={async (e) => { e.preventDefault(); const count = Number(new FormData(e.currentTarget).get("count"));
-                    if (await act(r.id, { action: "tables", count }, `${r.name} now has ${count} tables.`)) setOpen(undefined); }}>
-                    <label>Total tables<input name="count" type="number" min="0" max="100" defaultValue={r.tables} required /></label>
-                    <span className="small muted">First 6 free, then Rs 800 per table each month.</span>
-                    <button className="btn primary" disabled={busy}>Save tables</button>
-                  </form>
+                  <div className="stack line">
+                    <form className="stack" onSubmit={async (e) => { e.preventDefault(); const count = Number(new FormData(e.currentTarget).get("count"));
+                      if (await act(r.id, { action: "tables", count }, `${r.name} now has ${count} tables.`)) await loadTables(r.id); }}>
+                      <label>Total tables<input name="count" type="number" min="0" max="100" defaultValue={r.tables} required /></label>
+                      <span className="small muted">First 6 free, then Rs 800 per table each month.</span>
+                      <button className="btn primary" disabled={busy}>Save tables</button>
+                    </form>
+                    {tables?.id === r.id && tables?.list.map((t) => (
+                      <div key={t.id} className="row between small line" data-qr={t.label}>
+                        <span className="grow"><b>{t.label}</b>{!t.active && " (off)"}<br /><a href={t.url} target="_blank" rel="noreferrer">open menu</a></span>
+                        <button className="btn" disabled={busy} onClick={async () => { if (confirm(`Make a new QR code for ${r.name}, ${t.label}? The printed one will stop working.`) && await act(r.id, { action: "newcode", tableId: t.id }, `New QR code made for ${r.name}, ${t.label}. The restaurant can download it from its Tables page.`)) await loadTables(r.id); }}>New code</button>
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {r.payments.length > 0 && <details><summary className="small muted">Last payments</summary>
                   {r.payments.map((p: any, n: number) => <div key={n} className="row between small"><span>{day(p.paid_at)} · {p.months} month{p.months > 1 && "s"} · {p.method}{p.note && ` · ${p.note}`}</span><b>{money(p.amount_minor)}</b></div>)}
@@ -108,6 +118,6 @@ export default function SuperAdmin() {
           </form>
         </>}
       </main>
-    </>
+    </div>
   );
 }

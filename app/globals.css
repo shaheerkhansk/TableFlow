@@ -101,3 +101,20 @@ summary{cursor:pointer}
 [data-theme=classic] .pill.ready,[data-theme=classic] .pill.served,[data-theme=cafe] .pill.ready,[data-theme=cafe] .pill.served{background:#dbf3e1;color:#1c7c3c}
 [data-theme=classic] .pill.rejected,[data-theme=cafe] .pill.rejected{background:#fbe0de;color:#c9342c}
 @media print{.page{background:#fff;min-height:0}}
+
+/* Super Admin: a control-room / terminal look. */
+.sys{--bg:#05090d;--card:#09121a;--text:#dcfbee;--muted:#6fa191;--line:#17362f;--soft:#0f2023;--blue:#1ee68f;--on-accent:#03150d;--price:#37d9ff;--red:#ff6b7a;
+  min-height:100dvh;color:var(--text);font-family:"JetBrains Mono Variable",ui-monospace,Menlo,Consolas,monospace;font-size:14px;
+  background:linear-gradient(rgba(30,230,143,.05) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(30,230,143,.05) 1px,transparent 1px) 0 0/28px 28px,var(--bg)}
+.sys h1,.sys h2,.sys h3,.sys .stat b{font-family:inherit;letter-spacing:-.01em}
+.sys h1{font-size:22px}.sys h1::before,.sys h2::before{content:"> ";color:var(--blue)}.sys h2{font-size:16px}
+.sys h1::after{content:"_";color:var(--blue);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.sys h1::after{animation:none}}
+.sys .card{border-radius:6px;box-shadow:0 0 0 1px rgba(30,230,143,.04),0 0 24px rgba(30,230,143,.06)}
+.sys .stat b{color:var(--blue)}
+.sys .btn,.sys input,.sys select,.sys .pill,.sys nav.top a,.sys nav.top button{border-radius:4px}
+.sys .btn{border:1px solid var(--line);font-size:13px;line-height:1.3;text-transform:uppercase;letter-spacing:.04em}
+.sys .btn.primary{background:var(--blue);color:var(--on-accent);border-color:var(--blue)}
+.sys nav.top{background:#03070a}
+.sys nav.top a.on{background:var(--blue);color:var(--on-accent)}

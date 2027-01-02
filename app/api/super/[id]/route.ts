@@ -23,7 +23,17 @@ export const POST = handle(async (req, { params }: { params: Promise<{ id: strin
     } else if (b.action === "tables") {
       if (!Number.isInteger(b.count) || b.count < 0 || b.count > 100) throw new ApiError(400, "Tables must be between 0 and 100.");
       await c.query("select platform_set_tables($1,$2)", [id, b.count]);
+    } else if (b.action === "newcode") {
+      await c.query("select platform_new_code($1,$2)", [id, uuid(b.tableId)]);
     } else throw new ApiError(400, "Unknown action.");
   });
   return json({ ok: true });
+});
+
+export const GET = handle(async (_req, { params }: { params: Promise<{ id: string }> }) => {
+  const s = await platform();
+  const id = uuid((await params).id);
+  const tables = await s.db(async (c) => (await c.query("select platform_tables($1) t", [id])).rows[0].t as { id: string; label: string; active: boolean; token: string }[]);
+  const base = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  return json({ tables: tables.map((t) => ({ id: t.id, label: t.label, active: t.active, url: `${base}/t/${t.token}` })) }, { headers: { "Cache-Control": "no-store" } });
 });
