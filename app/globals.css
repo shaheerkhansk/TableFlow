@@ -96,3 +96,8 @@ input.color{width:52px;height:40px;padding:3px}
 .due{margin:0;padding:10px 16px;background:#4a3a12;color:#ffd670;text-align:center;font-size:14px}
 summary{cursor:pointer}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[data-theme=classic] .pill.pending,[data-theme=cafe] .pill.pending,[data-theme=classic] .due,[data-theme=cafe] .due{background:#fff1cc;color:#7a5200}
+[data-theme=classic] .pill.accepted,[data-theme=classic] .pill.preparing,[data-theme=cafe] .pill.accepted,[data-theme=cafe] .pill.preparing{background:#dcecff;color:#054a94}
+[data-theme=classic] .pill.ready,[data-theme=classic] .pill.served,[data-theme=cafe] .pill.ready,[data-theme=cafe] .pill.served{background:#dbf3e1;color:#1c7c3c}
+[data-theme=classic] .pill.rejected,[data-theme=cafe] .pill.rejected{background:#fbe0de;color:#c9342c}
+@media print{.page{background:#fff;min-height:0}}

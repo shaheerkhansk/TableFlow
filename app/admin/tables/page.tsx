@@ -16,7 +16,7 @@ export default function Tables() {
   return (
     <main className="wrap wide">
       <h1>Tables and QR codes</h1>
-      {tables && <p className="card" data-testid="table-plan">{tables.length} tables. The first 6 are free, then Rs 800 per table each month{fee > 0 && <> (<b>{money(fee)}</b> a month for your extra tables)</>}. To add or remove tables, please contact TableFlow.</p>}
+      {tables && <p className="card" data-testid="table-plan">{tables.length} tables. The first 6 are free, then Rs 800 per table each month{fee > 0 && <> (<b>{money(fee)}</b> a month for your extra tables)</>}. To add or remove tables, or to replace a QR code, please contact TableFlow.</p>}
       {error && <p className="card error" role="alert">{error}</p>}
       {!tables && <p className="muted">Loading…</p>}
       <div className="grid">
@@ -29,7 +29,6 @@ export default function Tables() {
             {canManage && <div className="row wrapx">
               <button className="btn grow" onClick={() => { const label = prompt("Rename table", t.label); if (label) patch(t.id, { action: "rename", label }); }}>Rename</button>
               <button className="btn grow" onClick={() => patch(t.id, { action: "toggle" })}>{t.active ? "Turn off" : "Turn on"}</button>
-              <button className="btn danger grow" onClick={() => confirm("Make a new QR code? The printed one for this table will stop working.") && patch(t.id, { action: "regenerate" })}>New code</button>
             </div>}
           </article>
         ))}

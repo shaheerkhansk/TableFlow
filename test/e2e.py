@@ -142,9 +142,11 @@ with sync_playwright() as p:
     check("QR PNG downloads", open(png, "rb").read(4) == b"\x89PNG")
     url7 = t7.locator("a[target=_blank]").inner_text()
     open(f"{SHOTS}/table7.url", "w").write(url7)
-    a.once("dialog", lambda d: d.accept()); t7.get_by_role("button", name="New code").click()
-    expect(t7.locator("a[target=_blank]")).not_to_have_text(url7)
-    check("old QR stops working after new code", anon.request.get(f"{BASE}/api/menu/{url7.split('/t/')[1]}").status == 404)
+    check("restaurant has no button to make a new QR", a.get_by_role("button", name="New code").count() == 0)
+    t7id = sql("select id from tableflow.dining_tables where label='Table 7'")
+    check("restaurant cannot make a new QR through the API", a.request.patch(f"{BASE}/api/admin/tables/{t7id}", data={"action": "regenerate"}).status == 400)
+    denied = subprocess.run(["psql", "-h", "127.0.0.1", "-p", "5433", "-U", "postgres", "-d", "tf", "-c", "set role tableflow_staff; update tableflow.dining_tables set qr_token='x'"], env={**os.environ, "PGPASSWORD": "adminpw"}, capture_output=True, text=True)
+    check("database refuses a restaurant changing QR codes", "permission denied" in denied.stderr)
     t7.get_by_role("button", name="Turn off").click(); expect(t7.get_by_text("Off", exact=True)).to_be_visible()
     check("turned-off table refuses orders", anon.request.get(f"{BASE}/api/menu/{t7.locator('a[target=_blank]').inner_text().split('/t/')[1]}").status == 404)
     a.screenshot(path=f"{SHOTS}/6-admin-tables.png")
@@ -215,6 +217,12 @@ with sync_playwright() as p:
             "brandColor": {"dark": "#c2410c", "cafe": "#8a5a37", "classic": "#0071e3"}[theme], "logoUrl": "", "coverUrl": "", "address": "Main Road", "phone": "0300"})
         g.reload(); expect(g.locator(f".page[data-theme={theme}]")).to_be_visible(); g.wait_for_load_state("networkidle")
         g.screenshot(path=f"{SHOTS}/theme-{theme}.png")
+    a.goto(BASE + "/admin/settings")
+    for name, theme in [("Caf\u00e9 Warm", "cafe"), ("Classic Light", "classic"), ("Dark Evening", "dark")]:
+        a.get_by_role("button", name=name).click(); a.get_by_role("button", name="Save").click()
+        expect(a.locator(f"div.page[data-theme={theme}] nav.top")).to_be_visible()
+        a.goto(BASE + "/admin"); expect(a.locator(f"div.page[data-theme={theme}]")).to_be_visible(); a.screenshot(path=f"{SHOTS}/admin-{theme}.png"); a.goto(BASE + "/admin/settings")
+    check("restaurant panel follows its theme", True)
     check("all three themes render without sideways scroll", g.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
     # --- super admin ---

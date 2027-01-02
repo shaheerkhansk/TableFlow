@@ -81,7 +81,7 @@ export type Staff = { userId: string; role: "owner" | "manager" | "staff"; db: <
 type Db = <T>(fn: (c: pg.PoolClient) => Promise<T>) => Promise<T>;
 export type Account = {
   platformAdmin: boolean;
-  restaurant: null | { name: string; role: "owner" | "manager" | "staff"; access: "ok" | "due" | "hold"; paidUntil: string; holdReason: string; monthlyFeeMinor: number };
+  restaurant: null | { name: string; theme: string; brandColor: string; role: "owner" | "manager" | "staff"; access: "ok" | "due" | "hold"; paidUntil: string; holdReason: string; monthlyFeeMinor: number };
 };
 
 /** Verifies the Supabase session with the auth server and looks up what this login may do. */

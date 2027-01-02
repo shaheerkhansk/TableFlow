@@ -25,6 +25,7 @@ export default function Settings() {
         logoUrl: r.logo_url ?? "", coverUrl: r.cover_url ?? "", address: r.address, phone: r.phone,
       });
       setMsg({ ok: true, text: "Saved." });
+      dispatchEvent(new Event("tf-account"));
     } catch (err: any) { setMsg({ ok: false, text: err.message }); }
   }
   async function upload(field: "logo_url" | "cover_url", file?: File) {
